@@ -78,6 +78,26 @@ actor CodexLocalProvider: UsageProvider {
             throw UsageProviderError.needsAuth
         }
 
+        // The limits come from `codex app-server`, the process Codex runs for its own
+        // usage display. Only the live login can be asked: the process reads the one
+        // login in its home directory. A missing or silent process falls through to
+        // the web endpoint below.
+        if profile.authAccount == nil || profile.isCurrentlyActive,
+           let binary = CodexAppServer.locateBinary(),
+           let limits = try? await CodexAppServer.readLimits(
+               binary: binary, codexHome: authURL.deletingLastPathComponent().path) {
+            let windows = CodexAppServer.windows(
+                from: limits, includeExtras: Preferences.storedShowCodexExtraLimits())
+            guard !windows.isEmpty else {
+                throw UsageProviderError.nothingMetered(L10n.t("Codex reported no usage windows"))
+            }
+            return await finish(
+                windows: windows,
+                plan: limits.rateLimits.planType ?? account()?.plan?.nonEmptyPlan,
+                credential: try? CodexCredentials.load(from: authURL)
+            )
+        }
+
         // Codex can rotate its token between polls; this app never refreshes or writes it.
         let credential = try CodexCredentials.load(from: authURL)
         var request = URLRequest(
@@ -106,21 +126,31 @@ actor CodexLocalProvider: UsageProvider {
             throw UsageProviderError.badResponse(status: status)
         }
 
-        // Unused resets are a separate endpoint from the extra Spark / code-review
-        // windows. Start that fetch before parsing extras so a slow or empty
-        // extras payload cannot skip the credits row.
-        async let resetCredits = Self.fetchResetCredits(session: session, credential: credential)
-
         let windows = try CodexUsage.windows(
             from: data,
             includeExtras: Preferences.storedShowCodexExtraLimits()
         )
-
-        // The profile page's token statistics are the source for the chart and
-        // totals.
-        let profileUsage = try? await Self.fetchProfileUsage(
-            session: session, credential: credential
+        return await finish(
+            windows: windows,
+            plan: CodexUsage.plan(from: data) ?? account()?.plan?.nonEmptyPlan,
+            credential: credential
         )
+    }
+
+    /// Adds the enrichments that come from the web endpoints, then builds the
+    /// snapshot. Those enrichments are optional: the limits above stand without them.
+    private func finish(windows: [LimitWindow], plan: String?,
+                        credential: CodexCredentials.Credential?) async -> ProviderSnapshot {
+        var profileUsage: CodexTokenUsage?
+        var resetCredits: UsageResetCredits?
+        if let credential {
+            // Unused resets are a separate endpoint from the extra Spark / code-review
+            // windows. Start that fetch first so a slow profile fetch cannot skip it.
+            async let credits = Self.fetchResetCredits(session: session, credential: credential)
+            // The profile page's token statistics are the source for the chart and totals.
+            profileUsage = try? await Self.fetchProfileUsage(session: session, credential: credential)
+            resetCredits = await credits
+        }
         retryNoEarlierThan = nil
         archive.saveBackoffUntil(nil, providerID: id)
         return ProviderSnapshot(
@@ -133,12 +163,11 @@ actor CodexLocalProvider: UsageProvider {
             // The weekly ring is the account weekly, never Spark's own weekly.
             weeklyID: "secondary",
             tokenUsage: profileUsage,
-            plan: CodexUsage.plan(from: data) ?? account()?.plan?.nonEmptyPlan,
-            resetCredits: await resetCredits
+            plan: plan,
+            resetCredits: resetCredits
         )
     }
 
-    /// Shared with the remote provider: same account, same backend.
     static func fetchProfileUsage(
         session: URLSession,
         credential: CodexCredentials.Credential

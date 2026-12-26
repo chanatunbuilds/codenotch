@@ -50,12 +50,28 @@ enum AntigravityQuotaParser {
         let groups: [Group]?
     }
 
+    /// A wrapper that reads as nil when the value has another shape. `agy` writes a
+    /// plain string in `response` next to the object it puts in `command`.
+    private struct Lossy<Value: Decodable>: Decodable {
+        let value: Value?
+
+        init(from decoder: Decoder) throws {
+            value = try? Value(from: decoder)
+        }
+    }
+
+    private struct Command: Decodable {
+        let data: GroupBody?
+    }
+
     private struct Response: Decodable {
         let buckets: [Bucket]?
         let groups: [Group]?
         let quotaGroups: [Group]?
-        let response: GroupBody?
-        let summary: GroupBody?
+        let response: Lossy<GroupBody>?
+        let summary: Lossy<GroupBody>?
+        /// `agy usage --json` wraps its groups as `command.data.groups`.
+        let command: Lossy<Command>?
     }
 
     private struct Candidate {
@@ -65,9 +81,14 @@ enum AntigravityQuotaParser {
     }
 
     static func parse(_ data: Data, now: Date) -> [LimitWindow] {
-        guard let response = try? JSONDecoder().decode(Response.self, from: data) else { return [] }
-        let groups = response.response?.groups
-            ?? response.summary?.groups
+        // The CLI writes snake_case (`remaining_fraction`, `reset_time`); Cloud Code and
+        // the language server write camelCase, which this strategy leaves as it is.
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        guard let response = try? decoder.decode(Response.self, from: data) else { return [] }
+        let groups = response.response?.value?.groups
+            ?? response.summary?.value?.groups
+            ?? response.command?.value?.data?.groups
             ?? response.groups
             ?? response.quotaGroups
             ?? []

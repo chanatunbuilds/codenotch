@@ -111,6 +111,13 @@ actor AntigravityProvider: UsageProvider {
         // not need: someone who dismissed the keychain prompt got `accessDenied`
         // and an empty ring, while the server that would have answered sat
         // running on the same machine, never asked.
+        // Antigravity's own CLI first, for the signed-in account: it reports the 5-hour
+        // and weekly quota directly, without the language server or a stored token.
+        if profile.slug == nil, let binary = AgyCLI.locateBinary(),
+           let windows = try? await AgyCLI.windows(binary: binary), !windows.isEmpty {
+            return officialSnapshot(windows)
+        }
+
         if profile.slug == nil {
             if let bridged = await localQuota(), !bridged.isEmpty {
                 everBridged = true

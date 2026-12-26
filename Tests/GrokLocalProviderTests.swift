@@ -11,6 +11,8 @@ final class GrokLocalProviderTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("GrokLocalProviderTests.\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
