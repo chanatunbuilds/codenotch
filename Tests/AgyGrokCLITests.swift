@@ -34,6 +34,16 @@ final class AgyGrokCLITests: XCTestCase {
         XCTAssertEqual(used[1], 0.4501, accuracy: 0.001, "the weekly bucket is 55% remaining")
     }
 
+    func testTheTwoRingsAreTheWeekAndTheSessionWhicheverLeads() {
+        let windows = AntigravityQuotaParser.parse(agyAnswer, now: Date())
+        let provider = AntigravityProvider(session: URLSession.shared)
+        let headline = provider.resolveHeadlineID(for: windows)
+        let second = provider.resolveWeeklyID(for: windows)
+
+        // Two different windows, so the notch draws both rings: the week and the session.
+        XCTAssertEqual(Set([headline, second ?? ""]), ["gemini-weekly", "gemini-5h"])
+    }
+
     func testGrokThePlanWindowIsTheWeeklyLimit() throws {
         let windows = try GrokCLI.windows(from: grokAnswer)
 

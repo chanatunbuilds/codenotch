@@ -362,7 +362,14 @@ actor AntigravityProvider: UsageProvider {
                 window.id.lowercased().hasSuffix("-weekly") ||
                 window.label.lowercased().contains("weekly")
         }
-        return weekly.max(by: constrainedBefore)?.id
+        // The automatic headline takes the most-used window, which is often the week.
+        // The week then cannot also be the second ring, so the short window takes that place.
+        let headline = resolveHeadlineID(for: windows)
+        if let chosen = weekly.max(by: constrainedBefore)?.id, chosen != headline {
+            return chosen
+        }
+        let session = candidates.filter { $0.id != headline && $0.duration == 5 * 3600 }
+        return session.max(by: constrainedBefore)?.id
     }
 
     /// The id of the window that stands in for a family which reported nothing.
