@@ -28,6 +28,8 @@ enum AntigravityQuotaParser {
     private struct Bucket: Decodable {
         let modelId: String?
         let bucketId: String?
+        /// `agy usage --json` gives each bucket an `id` instead of `bucketId`.
+        let id: String?
         let name: String?
         let displayName: String?
         let remainingFraction: Double?
@@ -43,19 +45,39 @@ enum AntigravityQuotaParser {
 
     private struct Group: Decodable {
         let displayName: String?
+        /// `agy usage --json` names the group with `name` instead.
+        let name: String?
         let buckets: [Bucket]?
+
+        var title: String? { self.displayName ?? self.name }
     }
 
     private struct GroupBody: Decodable {
         let groups: [Group]?
     }
 
+    /// A wrapper that reads as nil when the value has another shape. `agy` writes a
+    /// plain string in `response` next to the object it puts in `command`.
+    private struct Lossy<Value: Decodable>: Decodable {
+        let value: Value?
+
+        init(from decoder: Decoder) throws {
+            value = try? Value(from: decoder)
+        }
+    }
+
+    private struct Command: Decodable {
+        let data: GroupBody?
+    }
+
     private struct Response: Decodable {
         let buckets: [Bucket]?
         let groups: [Group]?
         let quotaGroups: [Group]?
-        let response: GroupBody?
-        let summary: GroupBody?
+        let response: Lossy<GroupBody>?
+        let summary: Lossy<GroupBody>?
+        /// `agy usage --json` wraps its groups as `command.data.groups`.
+        let command: Lossy<Command>?
     }
 
     private struct Candidate {
@@ -65,9 +87,14 @@ enum AntigravityQuotaParser {
     }
 
     static func parse(_ data: Data, now: Date) -> [LimitWindow] {
-        guard let response = try? JSONDecoder().decode(Response.self, from: data) else { return [] }
-        let groups = response.response?.groups
-            ?? response.summary?.groups
+        // The CLI writes snake_case (`remaining_fraction`, `reset_time`); Cloud Code and
+        // the language server write camelCase, which this strategy leaves as it is.
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        guard let response = try? decoder.decode(Response.self, from: data) else { return [] }
+        let groups = response.response?.value?.groups
+            ?? response.summary?.value?.groups
+            ?? response.command?.value?.data?.groups
             ?? response.groups
             ?? response.quotaGroups
             ?? []
@@ -81,8 +108,8 @@ enum AntigravityQuotaParser {
 
     private static func groupedWindows(_ groups: [Group]) -> [LimitWindow] {
         let sortedGroups = groups.enumerated().sorted { lhs, rhs in
-            let lhsRank = self.groupRank(lhs.element.displayName)
-            let rhsRank = self.groupRank(rhs.element.displayName)
+            let lhsRank = self.groupRank(lhs.element.title)
+            let rhsRank = self.groupRank(rhs.element.title)
             return lhsRank == rhsRank ? lhs.offset < rhs.offset : lhsRank < rhsRank
         }
         var windows: [LimitWindow] = []
@@ -101,7 +128,7 @@ enum AntigravityQuotaParser {
         return sortedBuckets.compactMap { indexedBucket in
             let bucket = indexedBucket.element
             guard bucket.disabled != true else { return nil }
-            let groupName = group.displayName
+            let groupName = group.title
             let rawID = self.id(for: bucket, group: groupName)
             let reset = bucket.resetTime.flatMap(AntigravityCredentials.parse)
             if let remaining = bucket.fraction, (0...1).contains(remaining) {
@@ -284,7 +311,7 @@ enum AntigravityQuotaParser {
     }
 
     private static func id(for bucket: Bucket, group: String?) -> String {
-        [bucket.bucketId, bucket.modelId, bucket.name, group]
+        [bucket.bucketId, bucket.modelId, bucket.id, bucket.name, group]
             .compactMap { value in
                 guard let value else { return nil }
                 let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)

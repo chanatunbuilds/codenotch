@@ -52,6 +52,17 @@ actor GrokLocalProvider: UsageProvider {
     nonisolated func account() -> ProviderAccount? { GrokCredentials.account(from: authURL, source: profile.sourceName) }
 
     func fetchSnapshot() async throws -> ProviderSnapshot {
+        // Grok's own CLI first: it reads the plan's limit for the session it already
+        // signed in, so this app neither renews a token nor calls the billing endpoint.
+        if let binary = GrokCLI.locateBinary(),
+           let windows = try? await GrokCLI.windows(binary: binary), !windows.isEmpty {
+            return ProviderSnapshot(
+                id: id, displayName: displayName, glyph: glyph,
+                fidelity: .official, status: .ok, windows: windows,
+                headlineID: "credits", weeklyID: "credits"
+            )
+        }
+
         let credentials = try GrokCredentials.load(from: authURL)
         let token = try await liveToken(for: credentials)
 

@@ -6,6 +6,12 @@ import Sparkle
 /// Fixtures are the real thing: the keychain payload's shape and the actual
 /// `loadCodeAssist` response from a signed-in install.
 final class AntigravityCredentialsTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     /// Go's keyring package base64-encodes behind this marker instead of
     /// storing raw JSON, which is the first thing that has to be undone.
     private func stored(_ json: String) -> Data {
@@ -74,6 +80,12 @@ final class AntigravityCredentialsTests: XCTestCase {
 }
 
 final class AntigravityTierTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     /// Verbatim from a signed-in install. Note what is absent: no used, no
     /// limit, no reset. That absence is why the provider reports the plan and
     /// admits there is nothing metered instead of drawing a ring.
@@ -112,6 +124,12 @@ final class AntigravityTierTests: XCTestCase {
 /// Counting is the only usage figure available, so its edges matter more than
 /// usual — there is no vendor number to fall back on if this is wrong.
 final class AntigravityActivityTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     private var root: URL!
 
     override func setUpWithError() throws {
@@ -360,6 +378,12 @@ final class AntigravityActivityTests: XCTestCase {
 /// recognise must yield nothing and send the provider to the honest fallback,
 /// never a confident ring built on a guess.
 final class AntigravityQuotaTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     func testItReadsBucketsIntoWindows() {
         let body = Data("""
         {"quotaGroups":[{"displayName":"Gemini","buckets":[
@@ -560,6 +584,12 @@ final class AntigravityQuotaTests: XCTestCase {
 /// What an unlicensed account actually gets: a count of its own, rather than a
 /// dash that reads as the app being broken.
 final class AntigravityCountSnapshotTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     private func snapshot(count: Int) -> ProviderSnapshot {
         ProviderSnapshot(
             id: "gemini", displayName: "Antigravity", glyph: .antigravity,
@@ -600,6 +630,12 @@ final class AntigravityCountSnapshotTests: XCTestCase {
 /// actually returns the weekly figure, because it is the route Antigravity
 /// itself uses.
 final class AntigravityBridgeTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     /// Verbatim from the running language server.
     private let real = Data("""
     {"response":{"groups":[
@@ -880,6 +916,12 @@ final class AntigravityBridgeTests: XCTestCase {
 /// Every keychain read risks interrupting someone, and the answer changes about
 /// hourly — so it is read about hourly, not twice a minute.
 final class CredentialCacheTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     private struct Token { let expired: Bool }
 
     /// -60008 is what a refusal looks like when a prompt was needed and could
@@ -1145,6 +1187,12 @@ final class CredentialCacheTests: XCTestCase {
 /// staying on its slow idle poll while usage was actively being spent.
 @MainActor
 final class AntigravityActivityMonitorTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     private var root: URL!
 
     override func setUpWithError() throws {
@@ -1256,6 +1304,12 @@ final class AntigravityActivityMonitorTests: XCTestCase {
 /// this Mac, so that app is where the account lives — the website is a separate
 /// session that will bounce you to a login if the browser is not signed in.
 final class AccountDestinationTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     /// Claude Code is a command, not an application, so its row can only ever
     /// be a link — and claude.ai is genuinely where its usage is shown.
     func testAGuidanceRouteFallsBackToTheWebsite() {
@@ -1285,6 +1339,12 @@ final class AccountDestinationTests: XCTestCase {
 /// a new user gets stranded, so both are pinned rather than left to drift.
 @MainActor
 final class FirstRunCopyTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     private func settings() -> SettingsView {
         let name = "FirstRunCopyTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
@@ -1326,6 +1386,12 @@ final class FirstRunCopyTests: XCTestCase {
 /// routine event — the app was restarted, not the account lost.
 @MainActor
 final class AntigravityFallbackTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     /// `credentialExpired` is the store's word for "still true, just old", and
     /// it keeps the previous reading instead of discarding it. Anything that
     /// supersedes history would throw away the percentage.
@@ -1352,6 +1418,12 @@ final class AntigravityFallbackTests: XCTestCase {
 }
 
 final class AuthorCreditTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     /// Pinned because a wrong handle in a credit is worse than none, and it is
     /// the kind of string nobody re-reads once it looks right.
     func testTheCreditPointsAtTheRightAccount() {
@@ -1364,6 +1436,12 @@ final class AuthorCreditTests: XCTestCase {
 /// a Dock tile, and only one makes a menu bar item — get either mapping wrong
 /// and the app is either unreachable or in two places at once.
 final class AppPresenceTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     func testOnlyTheDockOptionIsARegularApp() {
         XCTAssertEqual(AppPresence.dock.activationPolicy, .regular)
         XCTAssertEqual(AppPresence.menuBar.activationPolicy, .accessory)
@@ -1425,6 +1503,12 @@ final class AppPresenceTests: XCTestCase {
 /// worded here instead.
 @MainActor
 final class UpdateOutcomeTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     /// The case people actually hit, and the one that most needs reassuring:
     /// nothing is wrong with their copy of the app.
     func testAnUnreachableFeedSaysSoWithoutBlamingTheApp() throws {
@@ -1459,6 +1543,12 @@ final class UpdateOutcomeTests: XCTestCase {
 /// the app icon, and a template so macOS can tint it for whatever the bar is.
 @MainActor
 final class MenuBarIconTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     func testTheIconLoadsAndIsNotEmpty() throws {
         let icon = try XCTUnwrap(StatusItemController.icon(),
                                  "MenuBarIcon is missing from the asset catalogue")
@@ -1477,6 +1567,12 @@ final class MenuBarIconTests: XCTestCase {
 /// tooltips, or Hide is a one-way door to numbers you can no longer see.
 @MainActor
 final class StatusMenuTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     private let now = Date(timeIntervalSince1970: 1_788_000_000)
 
     private func snapshot(
@@ -1576,6 +1672,12 @@ final class StatusMenuTests: XCTestCase {
 /// something that is not broken — and nothing on screen would ask again.
 @MainActor
 final class KeychainRefusalTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     /// The three statuses macOS returns for "the item is there and you may not
     /// have it". Deny produces the first two; the third is the same refusal
     /// arriving without a prompt.
@@ -1690,6 +1792,12 @@ final class KeychainRefusalTests: XCTestCase {
 /// The button that puts the keychain prompt back on screen.
 @MainActor
 final class ReauthorizeTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     private final class Stub: UsageProvider, @unchecked Sendable {
         let id = "claude"
         let displayName = "Claude"
@@ -1745,6 +1853,12 @@ final class ReauthorizeTests: XCTestCase {
 /// Claude, Antigravity and cursor-agent keep a credential in the keychain;
 /// Codex still reads a file and can never raise a prompt.
 final class KeychainProviderTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     private func summary(_ id: String) -> ProviderSummary {
         ProviderSummary(id: id, name: id, glyph: .claude, account: nil,
                         signIn: .guidance("x"))
@@ -1770,6 +1884,12 @@ final class KeychainProviderTests: XCTestCase {
 /// the query it is chosen from cannot run in a test, since there is no real
 /// keychain to point it at.
 final class KeychainDuplicateTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     private func item(ref: String, modified: Date?) -> [CFString: Any] {
         var item: [CFString: Any] = [kSecValuePersistentRef: Data(ref.utf8)]
         if let modified { item[kSecAttrModificationDate] = modified }
@@ -1851,6 +1971,12 @@ final class KeychainDuplicateTests: XCTestCase {
 /// produced an empty ring while the server that would have answered sat running
 /// on the same machine, never asked.
 final class AntigravitySourceOrderTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
 
     override func tearDown() {
         GoogleStub.reset()
@@ -1954,6 +2080,12 @@ private final class GoogleStub: URLProtocol {
 
 
 final class AntigravityFlavorSelectionTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     func testRunningProcessBeatsNonRunningEvenWithOlderActivity() {
         let ide = FlavorCandidate(
             flavor: .ide,
@@ -2086,6 +2218,12 @@ final class AntigravityFlavorSelectionTests: XCTestCase {
 /// (packages/ai/src/usage/google-antigravity.ts), so a query that names a
 /// column omp does not have fails here the way it fails on a real Mac.
 final class AntigravityOmpUsageTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     private let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent("AntigravityOmpUsageTests", isDirectory: true)
     private var databaseURL: URL { directory.appendingPathComponent("agent.db") }

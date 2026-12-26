@@ -4,6 +4,12 @@ import XCTest
 /// The family a reader chose must never be answered with another family's
 /// number, and a family that reported nothing must say so.
 final class AntigravityQuotaFamilyTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
 
     private func window(_ id: String, _ group: String, _ label: String, used: Double?) -> LimitWindow {
         LimitWindow(id: id, group: group, label: label, usedFraction: used,

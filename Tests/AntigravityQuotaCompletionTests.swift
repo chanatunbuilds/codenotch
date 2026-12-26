@@ -10,6 +10,8 @@ final class AntigravityQuotaCompletionTests: XCTestCase {
     /// they are about rather than read whatever this Mac has chosen.
     override func setUp() {
         super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
         savedFamily = UserDefaults.standard.string(forKey: "antigravityHeadlineModel")
         UserDefaults.standard.set(AntigravityHeadlineModel.gemini.rawValue, forKey: "antigravityHeadlineModel")
     }

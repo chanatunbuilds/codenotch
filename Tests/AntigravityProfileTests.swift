@@ -2,6 +2,12 @@ import XCTest
 @testable import Codenotch
 
 final class AntigravityProfileTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        AgyCLI.disabledForTests = true
+        GrokCLI.disabledForTests = true
+    }
+
     private func home(_ layout: [String: [String]] = [:]) throws -> URL {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("AntigravityProfileTests.\(UUID().uuidString)")
