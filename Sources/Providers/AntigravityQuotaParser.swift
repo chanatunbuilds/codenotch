@@ -28,6 +28,8 @@ enum AntigravityQuotaParser {
     private struct Bucket: Decodable {
         let modelId: String?
         let bucketId: String?
+        /// `agy usage --json` gives each bucket an `id` instead of `bucketId`.
+        let id: String?
         let name: String?
         let displayName: String?
         let remainingFraction: Double?
@@ -43,7 +45,11 @@ enum AntigravityQuotaParser {
 
     private struct Group: Decodable {
         let displayName: String?
+        /// `agy usage --json` names the group with `name` instead.
+        let name: String?
         let buckets: [Bucket]?
+
+        var title: String? { self.displayName ?? self.name }
     }
 
     private struct GroupBody: Decodable {
@@ -102,8 +108,8 @@ enum AntigravityQuotaParser {
 
     private static func groupedWindows(_ groups: [Group]) -> [LimitWindow] {
         let sortedGroups = groups.enumerated().sorted { lhs, rhs in
-            let lhsRank = self.groupRank(lhs.element.displayName)
-            let rhsRank = self.groupRank(rhs.element.displayName)
+            let lhsRank = self.groupRank(lhs.element.title)
+            let rhsRank = self.groupRank(rhs.element.title)
             return lhsRank == rhsRank ? lhs.offset < rhs.offset : lhsRank < rhsRank
         }
         var windows: [LimitWindow] = []
@@ -122,7 +128,7 @@ enum AntigravityQuotaParser {
         return sortedBuckets.compactMap { indexedBucket in
             let bucket = indexedBucket.element
             guard bucket.disabled != true else { return nil }
-            let groupName = group.displayName
+            let groupName = group.title
             let rawID = self.id(for: bucket, group: groupName)
             let reset = bucket.resetTime.flatMap(AntigravityCredentials.parse)
             if let remaining = bucket.fraction, (0...1).contains(remaining) {
@@ -305,7 +311,7 @@ enum AntigravityQuotaParser {
     }
 
     private static func id(for bucket: Bucket, group: String?) -> String {
-        [bucket.bucketId, bucket.modelId, bucket.name, group]
+        [bucket.bucketId, bucket.modelId, bucket.id, bucket.name, group]
             .compactMap { value in
                 guard let value else { return nil }
                 let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)

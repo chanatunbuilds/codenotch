@@ -25,6 +25,9 @@ final class AgyGrokCLITests: XCTestCase {
         let windows = AntigravityQuotaParser.parse(agyAnswer, now: Date(timeIntervalSince1970: 1_800_000_000))
 
         XCTAssertEqual(windows.count, 2)
+        // The ids are what the headline and the card look up: they must start with the family.
+        XCTAssertEqual(Set(windows.map(\.id)), ["gemini-weekly", "gemini-5h"])
+        XCTAssertEqual(Set(windows.map(\.group)), ["Gemini Models"])
         let used = windows.compactMap(\.usedFraction).sorted()
         guard used.count == 2 else { return XCTFail("expected two used fractions, got \(used)") }
         XCTAssertEqual(used[0], 0.0353, accuracy: 0.001, "the five-hour bucket is 96% remaining")
